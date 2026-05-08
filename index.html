@@ -1,0 +1,989 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fremont + Mathog — Cross-Deal Buyout Analysis</title>
+<style>
+:root {
+  --bg:        #0f1117;
+  --surface:   #1a1d27;
+  --card:      #22263a;
+  --border:    #2e3450;
+  --accent:    #4f6ef7;
+  --gold:      #f0b429;
+  --green:     #27ae60;
+  --red:       #e74c3c;
+  --teal:      #1abc9c;
+  --purple:    #9b59b6;
+  --orange:    #e67e22;
+  --sky:       #3498db;
+  --rose:      #ec4899;
+  --text:      #e8eaf0;
+  --muted:     #7a8099;
+  --input-bg:  #12151f;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--text);font-family:'Segoe UI',system-ui,sans-serif;font-size:14px;padding:20px;min-height:100vh;}
+h1{font-size:22px;font-weight:700;color:#fff;letter-spacing:.5px;}
+h2{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:1.2px;color:var(--muted);margin-bottom:10px;}
+
+.header{display:flex;align-items:center;gap:14px;margin-bottom:22px;flex-wrap:wrap;}
+.header-left{flex:1;}
+.header-sub{color:var(--muted);font-size:13px;margin-top:4px;}
+.save-btn{background:var(--accent);color:#fff;border:none;border-radius:6px;padding:7px 13px;font-size:12px;font-weight:600;cursor:pointer;transition:opacity .2s;}
+.save-btn:hover{opacity:.85;}
+#save-status{font-size:11px;color:var(--muted);min-width:130px;}
+.reset-btn{background:transparent;border:1px solid var(--border);color:var(--muted);border-radius:5px;padding:5px 10px;font-size:11px;cursor:pointer;}
+.reset-btn:hover{border-color:var(--accent);color:var(--accent);}
+
+.sec{font-size:15px;font-weight:700;color:#fff;margin:22px 0 12px;display:flex;align-items:center;gap:10px;}
+.sec::after{content:'';flex:1;height:1px;background:var(--border);}
+
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px;}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;margin-bottom:14px;}
+@media(max-width:900px){.g3{grid-template-columns:1fr 1fr;}}
+@media(max-width:580px){.g2,.g3{grid-template-columns:1fr;}}
+
+.panel{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:16px;margin-bottom:14px;}
+.panel.f-panel{border-left:3px solid var(--sky);}
+.panel.m-panel{border-left:3px solid var(--teal);}
+
+.ir{display:flex;align-items:center;gap:6px;margin-bottom:8px;}
+.ir label{flex:1;color:var(--muted);font-size:12px;}
+.ir input{width:120px;background:var(--input-bg);border:1px solid var(--border);border-radius:4px;color:var(--text);padding:4px 8px;font-size:12px;text-align:right;}
+.ir input.lft{text-align:left;}
+.ir input:focus{outline:none;border-color:var(--accent);}
+
+/* Buyout summary cards */
+.bo-card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:18px 20px;}
+.bo-card.buy-fremont{border-top:4px solid var(--sky);}
+.bo-card.buy-mathog {border-top:4px solid var(--teal);}
+.bo-lbl{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.9px;color:var(--muted);margin-bottom:5px;}
+.bo-total{font-size:30px;font-weight:800;color:var(--text);margin-bottom:6px;font-variant-numeric:tabular-nums;}
+.bo-breakdown{display:flex;flex-direction:column;gap:6px;margin-top:8px;padding-top:10px;border-top:1px solid var(--border);}
+.bo-row{display:flex;justify-content:space-between;align-items:center;font-size:13px;}
+.bo-row .lbl{color:var(--muted);}
+.bo-row .val{font-weight:700;font-variant-numeric:tabular-nums;}
+
+/* Net settlement box */
+.net-box{border-radius:10px;padding:18px 22px;margin-bottom:14px;display:flex;align-items:center;gap:16px;flex-wrap:wrap;}
+.net-box.pay{background:rgba(231,76,60,.10);border:2px solid rgba(231,76,60,.35);}
+.net-box.recv{background:rgba(39,174,96,.10);border:2px solid rgba(39,174,96,.35);}
+.net-box.zero{background:rgba(79,110,247,.10);border:2px solid rgba(79,110,247,.3);}
+.net-box-icon{font-size:28px;}
+.net-box-body{flex:1;}
+.net-box-title{font-size:16px;font-weight:700;color:#fff;margin-bottom:4px;}
+.net-box-sub{font-size:12px;color:var(--muted);}
+.net-box-amt{font-size:28px;font-weight:800;font-variant-numeric:tabular-nums;}
+
+.card{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:13px 15px;}
+.card-lbl{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.8px;margin-bottom:5px;}
+.card-val{font-size:19px;font-weight:700;color:var(--text);}
+.card-sub{font-size:11px;color:var(--muted);margin-top:3px;}
+.card.jb {border-top:3px solid var(--sky);}
+.card.rs {border-top:3px solid var(--teal);}
+.card.gr {border-top:3px solid var(--gold);}
+.card.rg {border-top:3px solid var(--purple);}
+.card.gr3{border-top:3px solid var(--rose);}
+.card.net{border-top:3px solid var(--accent);}
+
+.badge{display:inline-block;border-radius:4px;padding:2px 7px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;}
+.b-gr {background:rgba(240,180,41,.18);color:var(--gold);}
+.b-gr3{background:rgba(236,72,153,.18);color:var(--rose);}
+.b-jb {background:rgba(52,152,219,.18);color:var(--sky);}
+.b-jb2{background:rgba(52,152,219,.10);color:var(--sky);border:1px solid rgba(52,152,219,.35);}
+.b-rs {background:rgba(26,188,156,.18);color:var(--teal);}
+.b-rg {background:rgba(155,89,182,.18);color:var(--purple);}
+.b-gr2{background:rgba(240,180,41,.10);color:var(--gold);border:1px solid rgba(240,180,41,.35);}
+
+.wt{width:100%;border-collapse:collapse;font-size:12px;margin-top:8px;}
+.wt th{text-align:left;color:var(--muted);font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.7px;padding:4px 8px;border-bottom:1px solid var(--border);}
+.wt td{padding:6px 8px;border-bottom:1px solid rgba(255,255,255,.04);}
+.wt tr:last-child td{border-bottom:none;}
+.wt .rt{text-align:right;font-variant-numeric:tabular-nums;}
+.wt .tot td{border-top:1px solid var(--border);font-weight:700;color:#fff;}
+.wt .zer{color:var(--muted);}
+.wt .hi td{background:rgba(240,180,41,.05);}
+.wt .hi2 td{background:rgba(52,152,219,.04);}
+
+.pair-box{background:var(--card);border:1px solid var(--border);border-radius:10px;overflow:hidden;}
+.pair-header{padding:12px 16px;display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--border);flex-wrap:wrap;}
+.pair-header .title{font-size:13px;font-weight:700;color:#fff;}
+.pair-body{padding:14px 16px;}
+.srow{display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-bottom:1px solid rgba(255,255,255,.04);font-size:13px;}
+.srow:last-child{border-bottom:none;}
+.srow .lbl{color:var(--muted);}
+.srow .val{font-weight:600;font-variant-numeric:tabular-nums;}
+.srow.total-srow{border-top:1px solid var(--border);margin-top:4px;padding-top:8px;}
+.srow.total-srow .lbl{font-weight:700;color:var(--text);}
+.srow.total-srow .val{font-size:16px;}
+.indent{padding-left:14px;font-size:12px;}
+
+.alert{border-radius:8px;padding:12px 15px;margin-bottom:14px;font-size:13px;display:flex;align-items:flex-start;gap:9px;}
+.alert.imb{background:rgba(231,76,60,.12);border:1px solid rgba(231,76,60,.3);color:#f1948a;}
+.alert.bal{background:rgba(39,174,96,.12);border:1px solid rgba(39,174,96,.3);color:#82e0aa;}
+.alert.info{background:rgba(79,110,247,.10);border:1px solid rgba(79,110,247,.3);color:#a0b4fb;}
+.alert-icon{font-size:15px;flex-shrink:0;margin-top:1px;}
+.alert strong{color:#fff;}
+
+.cft{width:100%;border-collapse:collapse;font-size:13px;}
+.cft th{text-align:left;color:var(--muted);font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.7px;padding:7px 12px;border-bottom:1px solid var(--border);}
+.cft td{padding:10px 12px;border-bottom:1px solid rgba(255,255,255,.05);}
+.cft tr:last-child td{border-bottom:none;}
+.cft .rt{text-align:right;font-variant-numeric:tabular-nums;}
+.pos{color:var(--green);}
+.neg{color:var(--red);}
+.muted-txt{color:var(--muted);}
+
+.deal-header{display:flex;align-items:center;gap:8px;margin-bottom:4px;}
+.deal-tag{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;padding:3px 10px;border-radius:4px;}
+.deal-tag.fremont{background:rgba(79,110,247,.18);color:var(--accent);}
+.deal-tag.mathog{background:rgba(26,188,156,.18);color:var(--teal);}
+
+.same-inv{background:rgba(240,180,41,.07);border:1px solid rgba(240,180,41,.2);border-radius:6px;padding:8px 12px;font-size:11px;color:var(--gold);margin-bottom:10px;}
+
+.bt{width:100%;border-collapse:collapse;font-size:12px;margin-top:8px;}
+.bt th{text-align:left;color:var(--muted);font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.7px;padding:4px 8px;border-bottom:1px solid var(--border);}
+.bt td{padding:7px 8px;border-bottom:1px solid rgba(255,255,255,.04);}
+.bt tr:last-child td{border-bottom:none;}
+.bt .rt{text-align:right;font-variant-numeric:tabular-nums;}
+.bt .tot td{border-top:1px solid var(--border);font-weight:700;color:#fff;background:rgba(255,255,255,.03);}
+.bt .sub-row td{font-size:11px;color:var(--muted);padding-left:20px;padding-top:2px;padding-bottom:2px;}
+
+.trueup-box{background:var(--card);border:2px solid rgba(79,110,247,.35);border-radius:10px;overflow:hidden;margin-bottom:14px;}
+.trueup-header{padding:12px 16px;background:rgba(79,110,247,.10);border-bottom:1px solid rgba(79,110,247,.25);display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.trueup-body{padding:14px 16px;}
+
+.buyout-callout{background:rgba(240,180,41,.07);border:1px solid rgba(240,180,41,.3);border-radius:10px;padding:16px 18px;margin-bottom:14px;}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-left">
+    <h1>💰 Fremont + Mathog — Cross-Deal Buyout Analysis</h1>
+    <div class="header-sub">JB &amp; RS buy out GR &amp; RG from Fremont · GR &amp; RG buy out JB &amp; RS from Mathog · Net cash settles the difference</div>
+  </div>
+  <button class="save-btn" onclick="enableFileSave()">📁 Enable File Auto-Save</button>
+  <span id="save-status">Not linked to file</span>
+  <button class="reset-btn" onclick="resetDefaults()">↺ Reset Defaults</button>
+</div>
+
+<!-- ═══ ANALYSIS DATE ═══════════════════════════════════════════════════ -->
+<div class="sec">Analysis Date</div>
+<div style="display:flex;align-items:center;gap:16px;margin-bottom:20px;flex-wrap:wrap;">
+  <div class="ir" style="gap:12px;">
+    <label style="color:var(--text);font-size:13px;font-weight:600;">As-of Date (pref accrual stops)</label>
+    <input type="date" id="analysisDate" oninput="save('analysisDate');calc()" style="width:150px;font-size:13px;">
+  </div>
+</div>
+
+<!-- ═══ DEAL INPUTS ══════════════════════════════════════════════════════ -->
+<div class="sec">Deal Parameters</div>
+<div class="g2">
+
+  <!-- FREMONT PANEL -->
+  <div class="panel f-panel">
+    <div class="deal-header"><span class="deal-tag fremont">Fremont</span></div>
+
+    <h2 style="margin-top:10px;">Property &amp; Costs</h2>
+    <div class="ir"><label>Property Value ($)</label><input type="text" id="fPropVal" oninput="save('fPropVal');calc()"></div>
+    <div class="ir"><label>Cost of Sale (%)</label><input type="text" id="fCosPct" oninput="save('fCosPct');calc()"></div>
+    <div class="ir"><label>Tenant Improvements ($)</label><input type="text" id="fTI" oninput="save('fTI');calc()"></div>
+    <div class="ir"><label>Leasing Commissions ($)</label><input type="text" id="fLC" oninput="save('fLC');calc()"></div>
+    <div class="ir"><label>Bank Debt ($)</label><input type="text" id="fDebt" oninput="save('fDebt');calc()"></div>
+
+    <div class="same-inv" style="margin-top:14px;">
+      ★ GR (Tranche 1) &amp; GR (Tranche 2) are the same outside investor — both tranches exit together.
+    </div>
+
+    <h2><span class="badge b-gr">GR</span> — Outside Investor · Tranche 1</h2>
+    <div class="ir"><label>Pref Start Date</label><input type="date" id="grPrefStart" oninput="save('grPrefStart');calc()"></div>
+    <div class="ir"><label>Pref Equity ($)</label><input type="text" id="grPrefEq" oninput="save('grPrefEq');calc()"></div>
+    <div class="ir"><label>Common Equity ($)</label><input type="text" id="grCommonEq" oninput="save('grCommonEq');calc()"></div>
+    <div class="ir"><label>Pref Rate (%)</label><input type="text" id="grPrefRate" oninput="save('grPrefRate');calc()"></div>
+
+    <h2 style="margin-top:14px;"><span class="badge b-gr2">GR</span> — Outside Investor · Tranche 2</h2>
+    <div class="ir"><label>Pref Start Date</label><input type="date" id="gr2PrefStart" oninput="save('gr2PrefStart');calc()"></div>
+    <div class="ir"><label>Pref Equity ($)</label><input type="text" id="gr2PrefEq" oninput="save('gr2PrefEq');calc()"></div>
+    <div class="ir"><label>Common Equity ($)</label><input type="text" id="gr2CommonEq" oninput="save('gr2CommonEq');calc()"></div>
+    <div class="ir"><label>Pref Rate (%)</label><input type="text" id="gr2PrefRate" oninput="save('gr2PrefRate');calc()"></div>
+
+    <h2 style="margin-top:14px;"><span class="badge b-jb2 jb3-badge">JB</span> — Pref Investor (Tranche 3)</h2>
+    <div class="ir"><label>Investor Name</label><input type="text" id="gr3Name" class="lft" oninput="save('gr3Name');updateGR3Labels();calc()"></div>
+    <div class="ir"><label>Pref Start Date</label><input type="date" id="gr3PrefStart" oninput="save('gr3PrefStart');calc()"></div>
+    <div class="ir"><label>Pref Equity ($)</label><input type="text" id="gr3PrefEq" oninput="save('gr3PrefEq');calc()"></div>
+    <div class="ir"><label>Common Equity ($)</label><input type="text" id="gr3CommonEq" oninput="save('gr3CommonEq');calc()"></div>
+    <div class="ir"><label>Pref Rate (%)</label><input type="text" id="gr3PrefRate" oninput="save('gr3PrefRate');calc()"></div>
+
+    <div style="margin-top:10px;padding:8px 12px;background:rgba(79,110,247,.07);border-radius:6px;font-size:11px;color:var(--muted);line-height:1.6;">
+      <strong style="color:var(--text);">Post-buyout residual split:</strong> JB holds ⅓ · RS holds ⅔ (own + RG's). The 50/50 true-up calculates how much JB pays RS to equalize to ½ each.
+    </div>
+  </div>
+
+  <!-- MATHOG PANEL -->
+  <div class="panel m-panel">
+    <div class="deal-header"><span class="deal-tag mathog">Mathog</span></div>
+
+    <h2 style="margin-top:10px;">Debt</h2>
+    <div class="ir"><label>Bank Debt ($)</label><input type="text" id="mDebt" oninput="save('mDebt');calc()"></div>
+
+    <h2 style="margin-top:14px;"><span class="badge b-gr">GR</span> — Outside Investor (Pref Only)</h2>
+    <div class="ir"><label>Pref Start Date</label><input type="date" id="mGrPrefStart" oninput="save('mGrPrefStart');calc()"></div>
+    <div class="ir"><label>Pref Equity ($)</label><input type="text" id="mGrPrefEq" oninput="save('mGrPrefEq');calc()"></div>
+    <div class="ir"><label>Pref Rate (%)</label><input type="text" id="mGrPrefRate" oninput="save('mGrPrefRate');calc()"></div>
+
+    <h2 style="margin-top:14px;"><span class="badge b-jb">JB</span> — Partner 1 (Common Only)</h2>
+    <div class="ir"><label>Common Equity ($)</label><input type="text" id="mJbCommonEq" oninput="save('mJbCommonEq');calc()"></div>
+    <div style="padding:7px 10px;background:rgba(52,152,219,.07);border-radius:5px;font-size:11px;color:var(--muted);margin-bottom:8px;">
+      Buyout price = common equity principal ($<span id="jb-swap-label">—</span>) — JB exits at cost, no pref in Mathog
+    </div>
+
+    <h2 style="margin-top:6px;"><span class="badge b-rs">RS</span> — Partner 2 (Pref + Common)</h2>
+    <div class="ir"><label>Pref Start Date</label><input type="date" id="mRsPrefStart" oninput="save('mRsPrefStart');calc()"></div>
+    <div class="ir"><label>Pref Equity ($)</label><input type="text" id="mRsPrefEq" oninput="save('mRsPrefEq');calc()"></div>
+    <div class="ir"><label>Common Equity ($)</label><input type="text" id="mRsCommonEq" oninput="save('mRsCommonEq');calc()"></div>
+    <div class="ir"><label>Pref Rate (%)</label><input type="text" id="mRsPrefRate" oninput="save('mRsPrefRate');calc()"></div>
+    <div style="padding:7px 10px;background:rgba(26,188,156,.07);border-radius:5px;font-size:11px;color:var(--muted);margin-bottom:8px;">
+      Buyout price = pref + accrued pref + common ($<span id="rs-swap-label">—</span>)
+    </div>
+
+    <h2 style="margin-top:6px;"><span class="badge b-rg">RG</span> — Partner 3 (Pref + Common)</h2>
+    <div class="ir"><label>Pref Start Date</label><input type="date" id="mRgPrefStart" oninput="save('mRgPrefStart');calc()"></div>
+    <div class="ir"><label>Pref Equity ($)</label><input type="text" id="mRgPrefEq" oninput="save('mRgPrefEq');calc()"></div>
+    <div class="ir"><label>Common Equity ($)</label><input type="text" id="mRgCommonEq" oninput="save('mRgCommonEq');calc()"></div>
+    <div class="ir"><label>Pref Rate (%)</label><input type="text" id="mRgPrefRate" oninput="save('mRgPrefRate');calc()"></div>
+  </div>
+
+</div>
+
+<!-- ═══ DEAL SNAPSHOTS ════════════════════════════════════════════════════ -->
+<div class="sec">Deal Snapshots at Analysis Date</div>
+<div class="g2">
+  <div class="panel f-panel">
+    <div class="deal-header"><span class="deal-tag fremont">Fremont</span> <span style="color:var(--muted);font-size:12px;margin-left:4px;" id="f-propval-display">—</span></div>
+    <div style="display:flex;gap:10px;margin-bottom:10px;flex-wrap:wrap;">
+      <div style="flex:1;min-width:90px;">
+        <div style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.7px;">Net Proceeds</div>
+        <div style="font-size:16px;font-weight:700;" id="f-net">—</div>
+      </div>
+      <div style="flex:1;min-width:90px;">
+        <div style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.7px;">Residual Pool</div>
+        <div style="font-size:16px;font-weight:700;" id="f-residual">—</div>
+      </div>
+      <div style="flex:1;min-width:90px;">
+        <div style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.7px;">GR Combined</div>
+        <div style="font-size:16px;font-weight:700;color:var(--gold);" id="f-gr-combined">—</div>
+      </div>
+    </div>
+    <table class="wt">
+      <thead><tr><th>Party</th><th>Description</th><th class="rt">Amount</th></tr></thead>
+      <tbody id="f-waterfall"></tbody>
+    </table>
+  </div>
+
+  <div class="panel m-panel">
+    <div class="deal-header"><span class="deal-tag mathog">Mathog</span> <span style="color:var(--muted);font-size:12px;margin-left:4px;">— Capitalization &amp; Basis</span></div>
+    <div style="display:flex;gap:10px;margin-bottom:10px;flex-wrap:wrap;">
+      <div style="flex:1;min-width:90px;">
+        <div style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.7px;">Total Equity Basis</div>
+        <div style="font-size:16px;font-weight:700;color:var(--teal);" id="m-total-equity">—</div>
+      </div>
+      <div style="flex:1;min-width:90px;">
+        <div style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.7px;">Total w/ Debt</div>
+        <div style="font-size:16px;font-weight:700;" id="m-total-cap">—</div>
+      </div>
+      <div style="flex:1;min-width:90px;">
+        <div style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.7px;">Total Accrued Pref</div>
+        <div style="font-size:16px;font-weight:700;color:var(--gold);" id="m-total-pref">—</div>
+      </div>
+    </div>
+    <table class="bt">
+      <thead><tr><th>Party</th><th>Description</th><th class="rt">Amount</th></tr></thead>
+      <tbody id="m-basis-table"></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ═══ BUYOUT SUMMARY ════════════════════════════════════════════════════ -->
+<div class="sec">Buyout Summary — Total Dollar Amounts</div>
+
+<div class="g2" style="margin-bottom:10px;">
+
+  <div class="bo-card buy-fremont">
+    <div class="bo-lbl">JB + RS — buying out GR &amp; RG from Fremont</div>
+    <div class="bo-total" id="bo-fremont-total">—</div>
+    <div style="font-size:12px;color:var(--muted);margin-bottom:4px;">Total Fremont waterfall value being acquired by JB &amp; RS</div>
+    <div class="bo-breakdown">
+      <div class="bo-row">
+        <span class="lbl"><span class="badge b-jb">JB</span> buys GR T1+T2 Fremont pref (waterfall value)</span>
+        <span class="val" id="bo-jb-buys">—</span>
+      </div>
+      <div class="bo-row">
+        <span class="lbl"><span class="badge b-rs">RS</span> buys RG's Fremont ⅓ residual (waterfall value)</span>
+        <span class="val" id="bo-rs-buys">—</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="bo-card buy-mathog">
+    <div class="bo-lbl">GR + RG — buying out JB &amp; RS from Mathog</div>
+    <div class="bo-total" id="bo-mathog-total">—</div>
+    <div style="font-size:12px;color:var(--muted);margin-bottom:4px;">Total Mathog buyout price (equity at basis + accrued pref)</div>
+    <div class="bo-breakdown">
+      <div class="bo-row">
+        <span class="lbl"><span class="badge b-gr">GR</span> buys JB's Mathog equity (at cost, no pref)</span>
+        <span class="val" id="bo-gr-buys">—</span>
+      </div>
+      <div class="bo-row">
+        <span class="lbl"><span class="badge b-rg">RG</span> buys RS's Mathog equity (principal + accrued pref)</span>
+        <span class="val" id="bo-rg-buys">—</span>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Net settlement -->
+<div id="net-settlement-box"></div>
+
+<!-- ═══ PAIR-BY-PAIR DETAIL ═══════════════════════════════════════════════ -->
+<div class="sec" style="font-size:13px;">Pair-by-Pair Buyout Detail</div>
+<div class="g2">
+
+  <div class="pair-box">
+    <div class="pair-header">
+      <span class="badge b-jb">JB</span>
+      <span style="font-size:14px;margin:0 2px;color:var(--muted);">↔</span>
+      <span class="badge b-gr">GR</span>
+      <span style="font-size:10px;color:var(--muted);margin-left:2px;">(T1+T2)</span>
+      <span class="title" style="margin-left:6px;">JB buys GR out of Fremont · GR buys JB out of Mathog</span>
+    </div>
+    <div class="pair-body">
+      <div class="srow">
+        <span class="lbl">JB pays GR for Fremont T1+T2 position</span>
+        <span class="val" id="p1-jb-pays">—</span>
+      </div>
+      <div class="srow indent">
+        <span class="lbl" style="font-size:11px;">Tranche 1 (accrued pref + principal)</span>
+        <span class="val" style="font-size:12px;" id="p1-t1">—</span>
+      </div>
+      <div class="srow indent">
+        <span class="lbl" style="font-size:11px;">Tranche 2 (accrued pref + principal)</span>
+        <span class="val" style="font-size:12px;" id="p1-t2">—</span>
+      </div>
+      <div class="srow" style="margin-top:4px;">
+        <span class="lbl">GR pays JB for Mathog equity (at cost)</span>
+        <span class="val" id="p1-gr-pays">—</span>
+      </div>
+      <div class="srow indent">
+        <span class="lbl" style="font-size:11px;">JB common equity principal</span>
+        <span class="val" style="font-size:12px;" id="p1-jb-common">—</span>
+      </div>
+      <div class="srow" style="margin-top:4px;">
+        <span class="lbl">Net settlement between JB &amp; GR</span>
+        <span class="val" id="p1-net">—</span>
+      </div>
+      <div id="p1-settle-block"></div>
+      <div class="srow total-srow">
+        <span class="lbl">JB net cash out (−) / in (+)</span>
+        <span class="val" id="p1-jb-net">—</span>
+      </div>
+      <div class="srow">
+        <span class="lbl">GR net cash out (−) / in (+)</span>
+        <span class="val" id="p1-gr-net">—</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="pair-box">
+    <div class="pair-header">
+      <span class="badge b-rs">RS</span>
+      <span style="font-size:14px;margin:0 2px;color:var(--muted);">↔</span>
+      <span class="badge b-rg">RG</span>
+      <span class="title" style="margin-left:6px;">RS buys RG out of Fremont · RG buys RS out of Mathog</span>
+    </div>
+    <div class="pair-body">
+      <div class="srow">
+        <span class="lbl">RS pays RG for Fremont ⅓ residual position</span>
+        <span class="val" id="p2-rs-pays">—</span>
+      </div>
+      <div class="srow" style="margin-top:4px;">
+        <span class="lbl">RG pays RS for Mathog equity (principal + accrued pref)</span>
+        <span class="val" id="p2-rg-pays">—</span>
+      </div>
+      <div class="srow indent">
+        <span class="lbl" style="font-size:11px;">Pref equity principal</span>
+        <span class="val" style="font-size:12px;" id="p2-rs-pref">—</span>
+      </div>
+      <div class="srow indent">
+        <span class="lbl" style="font-size:11px;">Accrued pref owed to RS</span>
+        <span class="val" style="font-size:12px;" id="p2-rs-acc">—</span>
+      </div>
+      <div class="srow indent">
+        <span class="lbl" style="font-size:11px;">Common equity principal</span>
+        <span class="val" style="font-size:12px;" id="p2-rs-common">—</span>
+      </div>
+      <div class="srow" style="margin-top:4px;">
+        <span class="lbl">Net settlement between RS &amp; RG</span>
+        <span class="val" id="p2-net">—</span>
+      </div>
+      <div id="p2-settle-block"></div>
+      <div class="srow total-srow">
+        <span class="lbl">RS net cash out (−) / in (+)</span>
+        <span class="val" id="p2-rs-net">—</span>
+      </div>
+      <div class="srow">
+        <span class="lbl">RG net cash out (−) / in (+)</span>
+        <span class="val" id="p2-rg-net">—</span>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ═══ POST-BUYOUT: JB / RS 50/50 FREMONT TRUE-UP ════════════════════════ -->
+<div class="sec">Post-Buyout: JB / RS 50/50 Fremont Equity True-Up</div>
+
+<div style="background:rgba(79,110,247,.07);border:1px solid rgba(79,110,247,.2);border-radius:8px;padding:12px 16px;margin-bottom:14px;font-size:12px;color:var(--muted);line-height:1.7;">
+  After the buyout, JB holds <strong style="color:var(--text);">⅓</strong> of the Fremont residual and RS holds <strong style="color:var(--text);">⅔</strong> (RS's own ⅓ + RG's ⅓ acquired).
+  JB's T3 pref converts to equity, but the residual <em>ownership split</em> is still 1/3 vs 2/3.
+  To reach <strong style="color:var(--text);">50/50</strong>, JB buys <strong style="color:var(--text);">⅙</strong> of the total residual pool from RS — paying RS <strong style="color:var(--text);">residual ÷ 6</strong>.
+</div>
+
+<div class="trueup-box">
+  <div class="trueup-header">
+    <span class="badge b-jb">JB</span>
+    <span style="font-size:16px;margin:0 6px;">↕</span>
+    <span class="badge b-rs">RS</span>
+    <span style="font-size:13px;font-weight:700;color:#fff;margin-left:6px;">Internal 50/50 Equity Equalization in Fremont</span>
+  </div>
+  <div class="trueup-body">
+    <!-- Ownership split -->
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:14px;">
+      <div style="background:rgba(52,152,219,.08);border:1px solid rgba(52,152,219,.2);border-radius:7px;padding:10px 12px;text-align:center;">
+        <div style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.7px;margin-bottom:4px;">JB — current</div>
+        <div style="font-size:22px;font-weight:800;color:var(--sky);">⅓</div>
+        <div style="font-size:11px;color:var(--muted);" id="tu-jb-pct">33.3%</div>
+        <div style="font-size:11px;color:var(--sky);margin-top:3px;" id="tu-jb-resid-val">—</div>
+      </div>
+      <div style="background:rgba(26,188,156,.08);border:1px solid rgba(26,188,156,.2);border-radius:7px;padding:10px 12px;text-align:center;">
+        <div style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.7px;margin-bottom:4px;">RS — current</div>
+        <div style="font-size:22px;font-weight:800;color:var(--teal);">⅔</div>
+        <div style="font-size:11px;color:var(--muted);" id="tu-rs-pct">66.7%</div>
+        <div style="font-size:11px;color:var(--teal);margin-top:3px;" id="tu-rs-resid-val">—</div>
+      </div>
+      <div style="background:rgba(79,110,247,.10);border:1px solid rgba(79,110,247,.3);border-radius:7px;padding:10px 12px;text-align:center;">
+        <div style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.7px;margin-bottom:4px;">Target</div>
+        <div style="font-size:22px;font-weight:800;color:var(--accent);">½</div>
+        <div style="font-size:11px;color:var(--muted);">50.0% each</div>
+        <div style="font-size:11px;color:var(--accent);margin-top:3px;" id="tu-target-val">—</div>
+      </div>
+    </div>
+
+    <div class="srow">
+      <span class="lbl">Total Fremont residual pool</span>
+      <span class="val" id="tu-resid-pool">—</span>
+    </div>
+    <div class="srow">
+      <span class="lbl">JB needs to acquire (target ½ − current ⅓ = <strong>⅙</strong> of pool)</span>
+      <span class="val" id="tu-jb-buys-share">—</span>
+    </div>
+    <div id="tu-result-block"></div>
+    <div class="srow total-srow">
+      <span class="lbl">JB net cash out (−) / in (+) for 50/50 true-up</span>
+      <span class="val" id="tu-jb-net">—</span>
+    </div>
+    <div class="srow">
+      <span class="lbl">RS net cash out (−) / in (+) for 50/50 true-up</span>
+      <span class="val" id="tu-rs-net">—</span>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ FINAL CASH SETTLEMENT ══════════════════════════════════════════════ -->
+<div class="sec">Final Cash Settlement — All Transactions</div>
+<div id="alert-area" style="margin-bottom:12px;"></div>
+
+<div class="panel">
+  <div style="font-size:11px;color:var(--muted);margin-bottom:10px;line-height:1.6;">
+    Includes: pair net settlements (JB↔GR and RS↔RG) <strong style="color:var(--text);">+</strong> JB/RS 50/50 internal equity true-up.
+  </div>
+  <table class="cft">
+    <thead>
+      <tr>
+        <th>Party</th>
+        <th>Selling</th>
+        <th>Buying</th>
+        <th>Pair net settlement</th>
+        <th>50/50 true-up</th>
+        <th class="rt">Total net cash out (−) / in (+)</th>
+      </tr>
+    </thead>
+    <tbody id="cashflow-body"></tbody>
+  </table>
+</div>
+
+<!-- ═══ MATHOG: GR BUYOUT PRICE FOR RG ════════════════════════════════════ -->
+<div class="sec">Mathog — GR Total Position (RG Reference)</div>
+
+<div class="buyout-callout">
+  <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;">
+    <span class="badge b-gr" style="font-size:12px;padding:3px 10px;">GR</span>
+    <span style="font-size:14px;font-weight:700;color:var(--gold);">Combined Mathog Position (post-buyout)</span>
+  </div>
+  <div style="font-size:12px;color:var(--muted);margin-bottom:12px;line-height:1.6;">
+    After GR buys JB's Mathog equity, GR holds: original pref (principal + accrued) <strong style="color:var(--text);">+</strong> JB's transferred common equity.
+    This combined total is what RG would owe GR to buy him completely out of Mathog.
+  </div>
+  <div style="display:flex;gap:14px;flex-wrap:wrap;">
+    <div style="flex:1;min-width:110px;background:rgba(0,0,0,.2);border-radius:7px;padding:11px 14px;">
+      <div style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.7px;margin-bottom:3px;">GR Pref Principal</div>
+      <div style="font-size:18px;font-weight:700;color:var(--gold);" id="gr-m-pref-prin">—</div>
+    </div>
+    <div style="flex:1;min-width:110px;background:rgba(0,0,0,.2);border-radius:7px;padding:11px 14px;">
+      <div style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.7px;margin-bottom:3px;">GR Accrued Pref</div>
+      <div style="font-size:18px;font-weight:700;color:var(--gold);" id="gr-m-pref-acc">—</div>
+    </div>
+    <div style="flex:1;min-width:110px;background:rgba(0,0,0,.2);border-radius:7px;padding:11px 14px;">
+      <div style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.7px;margin-bottom:3px;">JB Common (acquired)</div>
+      <div style="font-size:18px;font-weight:700;color:var(--sky);" id="gr-m-jb-common">—</div>
+    </div>
+    <div style="flex:1;min-width:130px;background:rgba(240,180,41,.1);border:1px solid rgba(240,180,41,.3);border-radius:7px;padding:11px 14px;">
+      <div style="font-size:10px;color:var(--gold);text-transform:uppercase;letter-spacing:.7px;margin-bottom:3px;">RG owes GR to exit</div>
+      <div style="font-size:24px;font-weight:800;color:var(--gold);" id="gr-m-total">—</div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ POST-BUYOUT OWNERSHIP ═════════════════════════════════════════════ -->
+<div class="sec">Post-Buyout Ownership</div>
+<div class="g2">
+  <div class="panel f-panel">
+    <div class="deal-header"><span class="deal-tag fremont">Fremont</span> — after buyout</div>
+    <div style="margin-top:10px;font-size:12px;color:var(--muted);line-height:1.9;" id="post-fremont-text">—</div>
+  </div>
+  <div class="panel m-panel">
+    <div class="deal-header"><span class="deal-tag mathog">Mathog</span> — after buyout</div>
+    <div style="margin-top:10px;font-size:12px;color:var(--muted);line-height:1.9;" id="post-mathog-text">—</div>
+  </div>
+</div>
+
+<!-- ═══ UNCHANGED FREMONT POSITIONS ═══════════════════════════════════════ -->
+<div class="sec" style="font-size:13px;">Post-Buyout Fremont — Remaining Positions</div>
+<div class="g2">
+  <div class="card gr3">
+    <div class="card-lbl"><span class="badge b-jb2 jb3-badge">JB</span> — Pref T3 → Converts to JB Equity</div>
+    <div class="card-val" id="ctx-gr3">—</div>
+    <div class="card-sub" id="ctx-gr3-sub">Accrued return + principal — folds into JB equity post-buyout</div>
+  </div>
+  <div class="card net">
+    <div class="card-lbl">JB + RS — original Fremont residual (stays)</div>
+    <div class="card-val" id="ctx-jbrs-residual">—</div>
+    <div class="card-sub">⅓ each from Fremont residual — not part of this buyout</div>
+  </div>
+</div>
+
+<script>
+// ─── DEFAULTS ─────────────────────────────────────────────────────────────
+const DEFAULTS = {
+  analysisDate:  '2026-06-01',
+  // Fremont
+  fPropVal:      '10000000',
+  fCosPct:       '2.00',
+  fTI:           '0',
+  fLC:           '0',
+  fDebt:         '6800000',
+  grPrefStart:   '2024-05-28',
+  grPrefEq:      '500000',
+  grCommonEq:    '0',
+  grPrefRate:    '10.00',
+  gr2PrefStart:  '2022-10-14',
+  gr2PrefEq:     '103768',
+  gr2CommonEq:   '0',
+  gr2PrefRate:   '10.00',
+  gr3Name:       'JB',
+  gr3PrefStart:  '2024-10-14',
+  gr3PrefEq:     '53000',
+  gr3CommonEq:   '0',
+  gr3PrefRate:   '10.00',
+  // Mathog
+  mDebt:         '3980000',
+  mGrPrefStart:  '2022-09-13',
+  mGrPrefEq:     '500000',
+  mGrPrefRate:   '10.00',
+  mJbCommonEq:   '485000',
+  mRsPrefStart:  '2022-09-13',
+  mRsPrefEq:     '275000',
+  mRsCommonEq:   '485000',
+  mRsPrefRate:   '10.00',
+  mRgPrefStart:  '2022-09-13',
+  mRgPrefEq:     '300000',
+  mRgCommonEq:   '485000',
+  mRgPrefRate:   '10.00',
+};
+
+// ─── FILE SAVE ─────────────────────────────────────────────────────────────
+let _fh=null,_st=null;
+async function enableFileSave(){
+  try{[_fh]=await window.showOpenFilePicker({types:[{description:'HTML',accept:{'text/html':['.html']}}],multiple:false});setSS('✅ Linked — auto-saving');}
+  catch(e){if(e.name!=='AbortError')setSS('❌ Could not link');}
+}
+async function writeFile(){
+  if(!_fh)return;
+  try{
+    const txt=await(await _fh.getFile()).text();
+    const upd=txt.replace(/const DEFAULTS\s*=\s*\{[\s\S]*?\};/,'const DEFAULTS = '+JSON.stringify(curVals(),null,2)+';');
+    const w=await _fh.createWritable();await w.write(upd);await w.close();
+    setSS('💾 Saved '+new Date().toLocaleTimeString());
+  }catch(e){setSS('⚠️ Save failed');}
+}
+function schedSave(){clearTimeout(_st);_st=setTimeout(writeFile,700);}
+function setSS(m){document.getElementById('save-status').textContent=m;}
+function curVals(){const o={};Object.keys(DEFAULTS).forEach(k=>{const e=document.getElementById(k);if(e)o[k]=e.value;});return o;}
+
+// ─── PERSISTENCE ───────────────────────────────────────────────────────────
+const NS='fmswap6_';
+function save(id){const el=document.getElementById(id);if(!el)return;localStorage.setItem(NS+id,el.value);if(_fh)schedSave();}
+function load(id){const s=localStorage.getItem(NS+id),el=document.getElementById(id);if(!el)return;el.value=s!==null?s:DEFAULTS[id];}
+function initInputs(){Object.keys(DEFAULTS).forEach(id=>load(id));}
+function resetDefaults(){
+  Object.keys(DEFAULTS).forEach(id=>{localStorage.removeItem(NS+id);const el=document.getElementById(id);if(el)el.value=DEFAULTS[id];});
+  updateGR3Labels();calc();
+}
+
+// ─── HELPERS ───────────────────────────────────────────────────────────────
+const v  =id=>document.getElementById(id)?.value||'';
+const num=id=>parseFloat((v(id)||'0').replace(/[,%$]/g,''))||0;
+const $$ =id=>document.getElementById(id);
+const MS =365.25*24*3600*1000;
+
+function fmt(n,d=0){
+  if(isNaN(n)||n===undefined)return'—';
+  const s=Math.abs(n).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
+  return(n<0?'−$':'$')+s;
+}
+function pct(n,d=2){return n.toFixed(d)+'%';}
+function setVal(id,txt,cls=''){
+  const el=$$(id);if(!el)return;
+  el.textContent=txt;
+  if(cls){el.className=el.className.replace(/\b(pos|neg|muted-txt)\b/g,'').trim();el.classList.add(cls);}
+}
+function take(rem,max){const t=Math.min(Math.max(rem,0),Math.max(max,0));return[t,rem-t];}
+function wRow(party,bCls,desc,amt,hiClass=''){
+  const z=Math.abs(amt)<0.01;
+  return`<tr class="${hiClass}"><td>${bCls?`<span class="badge ${bCls}">${party}</span>`:`<span style="color:var(--muted)">${party}</span>`}</td>
+    <td style="color:var(--muted);font-size:11px;">${desc}</td>
+    <td class="rt ${z?'zer':''}">${z?'—':fmt(amt)}</td></tr>`;
+}
+function updateGR3Labels(){
+  const nm=(v('gr3Name')||'JB').trim()||'JB';
+  document.querySelectorAll('.jb3-badge').forEach(el=>el.textContent=nm);
+}
+
+// ─── CALC ──────────────────────────────────────────────────────────────────
+function calc(){
+  const aDate  =new Date(v('analysisDate'));
+  const gr3Name=(v('gr3Name')||'JB').trim()||'JB';
+
+  // ═══ FREMONT WATERFALL
+  const fProp=num('fPropVal');
+  const fNet =fProp-fProp*(num('fCosPct')/100)-num('fTI')-num('fLC')-num('fDebt');
+
+  const grYrs =Math.max(0,(aDate-new Date(v('grPrefStart')))/MS);
+  const gr2Yrs=Math.max(0,(aDate-new Date(v('gr2PrefStart')))/MS);
+  const gr3Yrs=Math.max(0,(aDate-new Date(v('gr3PrefStart')))/MS);
+
+  const grPrefEq =num('grPrefEq'),  grComEq =num('grCommonEq'),  grRate =num('grPrefRate')/100;
+  const gr2PrefEq=num('gr2PrefEq'), gr2ComEq=num('gr2CommonEq'), gr2Rate=num('gr2PrefRate')/100;
+  const gr3PrefEq=num('gr3PrefEq'), gr3ComEq=num('gr3CommonEq'), gr3Rate=num('gr3PrefRate')/100;
+
+  let fRem=fNet;
+  const fT=([t,r])=>{fRem=r;return t;};
+
+  const ft1=fT(take(fRem,grPrefEq*grRate*grYrs));
+  const ft2=fT(take(fRem,grPrefEq));
+  const ft3=fT(take(fRem,gr2PrefEq*gr2Rate*gr2Yrs));
+  const ft4=fT(take(fRem,gr2PrefEq));
+  const ft5=fT(take(fRem,gr3PrefEq*gr3Rate*gr3Yrs));
+  const ft6=fT(take(fRem,gr3PrefEq));
+
+  const fComTot=grComEq+gr2ComEq+gr3ComEq;
+  const ft7tot =fT(take(fRem,fComTot));
+  const grComRet =fComTot>0?ft7tot*(grComEq/fComTot):0;
+  const gr2ComRet=fComTot>0?ft7tot*(gr2ComEq/fComTot):0;
+  const gr3ComRet=fComTot>0?ft7tot*(gr3ComEq/fComTot):0;
+
+  const fResid  =Math.max(0,fRem);
+  const fResEach=fResid/3;
+
+  const fGrTot  =ft1+ft2+grComRet;
+  const fGr2Tot =ft3+ft4+gr2ComRet;
+  const fGrComb =fGrTot+fGr2Tot;
+  const fGr3Tot =ft5+ft6+gr3ComRet;
+
+  // Fremont waterfall table
+  let fb='';
+  fb+=wRow('GR T1','b-gr',`Accrued pref (${grYrs.toFixed(2)}y × ${pct(grRate*100)})`,ft1,'hi');
+  fb+=wRow('GR T1','b-gr','Return of pref principal',ft2,'hi');
+  fb+=wRow('GR T2','b-gr2',`Accrued pref (${gr2Yrs.toFixed(2)}y × ${pct(gr2Rate*100)})`,ft3,'hi');
+  fb+=wRow('GR T2','b-gr2','Return of pref principal',ft4,'hi');
+  if(gr3PrefEq>0||gr3ComEq>0){
+    fb+=wRow(gr3Name,'b-jb2',`Accrued pref (${gr3Yrs.toFixed(2)}y × ${pct(gr3Rate*100)})`,ft5,'hi2');
+    fb+=wRow(gr3Name,'b-jb2','Return of pref principal',ft6,'hi2');
+  }
+  if(fComTot>0) fb+=wRow('GR/GR2/'+gr3Name,'','Common equity pro-rata',ft7tot);
+  fb+=wRow('JB/RS/RG','','Residual — ⅓ each ('+fmt(fResEach)+' each)',fResid);
+  fb+=`<tr class="tot"><td colspan="2">Total distributed</td><td class="rt">${fmt(ft1+ft2+ft3+ft4+ft5+ft6+ft7tot+fResid)}</td></tr>`;
+  $$('f-waterfall').innerHTML=fb;
+  $$('f-propval-display').textContent='Property: '+fmt(fProp)+'  Net: '+fmt(fNet);
+  setVal('f-net',fmt(fNet));
+  setVal('f-residual',fmt(fResid));
+  setVal('f-gr-combined',fmt(fGrComb));
+
+  // ═══ MATHOG BASIS
+  const mDebt    =num('mDebt');
+  const mGrPrefEq=num('mGrPrefEq'), mGrRate=num('mGrPrefRate')/100;
+  const mJbComEq =num('mJbCommonEq');
+  const mRsPrefEq=num('mRsPrefEq'), mRsComEq=num('mRsCommonEq'), mRsRate=num('mRsPrefRate')/100;
+  const mRgPrefEq=num('mRgPrefEq'), mRgComEq=num('mRgCommonEq'), mRgRate=num('mRgPrefRate')/100;
+
+  const mGrYrs=Math.max(0,(aDate-new Date(v('mGrPrefStart')))/MS);
+  const mRsYrs=Math.max(0,(aDate-new Date(v('mRsPrefStart')))/MS);
+  const mRgYrs=Math.max(0,(aDate-new Date(v('mRgPrefStart')))/MS);
+
+  const mGrAccPref=mGrPrefEq*mGrRate*mGrYrs;
+  const mRsAccPref=mRsPrefEq*mRsRate*mRsYrs;
+  const mRgAccPref=mRgPrefEq*mRgRate*mRgYrs;
+
+  const mGrBasis=mGrPrefEq+mGrAccPref;
+  const mJbBasis=mJbComEq;
+  const mRsBasis=mRsPrefEq+mRsAccPref+mRsComEq;
+  const mRgBasis=mRgPrefEq+mRgAccPref+mRgComEq;
+
+  const mTotalEquityPrin=mGrPrefEq+mJbComEq+mRsPrefEq+mRsComEq+mRgPrefEq+mRgComEq;
+  const mTotalAccPref   =mGrAccPref+mRsAccPref+mRgAccPref;
+  const mTotalEquity    =mTotalEquityPrin+mTotalAccPref;
+
+  setVal('m-total-equity',fmt(mTotalEquity));
+  setVal('m-total-cap',   fmt(mDebt+mTotalEquity));
+  setVal('m-total-pref',  fmt(mTotalAccPref));
+
+  let mb='';
+  mb+=`<tr><td><span style="color:var(--muted);">Bank</span></td><td style="color:var(--muted);font-size:11px;">Senior debt</td><td class="rt">${fmt(mDebt)}</td></tr>`;
+  mb+=`<tr class="hi"><td><span class="badge b-gr">GR</span></td><td style="color:var(--muted);font-size:11px;">Pref ${fmt(mGrPrefEq)} + accrued ${mGrYrs.toFixed(2)}y</td><td class="rt">${fmt(mGrBasis)}</td></tr>`;
+  mb+=`<tr class="sub-row"><td></td><td>Accrued pref return</td><td class="rt" style="color:var(--gold);">${fmt(mGrAccPref)}</td></tr>`;
+  mb+=`<tr><td><span class="badge b-jb">JB</span></td><td style="color:var(--muted);font-size:11px;">Common equity (no pref)</td><td class="rt">${fmt(mJbBasis)}</td></tr>`;
+  mb+=`<tr class="sub-row"><td></td><td>Accrued pref return</td><td class="rt" style="color:var(--muted);">—</td></tr>`;
+  mb+=`<tr><td><span class="badge b-rs">RS</span></td><td style="color:var(--muted);font-size:11px;">Pref ${fmt(mRsPrefEq)} + accrued ${mRsYrs.toFixed(2)}y + common ${fmt(mRsComEq)}</td><td class="rt">${fmt(mRsBasis)}</td></tr>`;
+  mb+=`<tr class="sub-row"><td></td><td>Accrued pref return</td><td class="rt" style="color:var(--gold);">${fmt(mRsAccPref)}</td></tr>`;
+  mb+=`<tr><td><span class="badge b-rg">RG</span></td><td style="color:var(--muted);font-size:11px;">Pref ${fmt(mRgPrefEq)} + accrued ${mRgYrs.toFixed(2)}y + common ${fmt(mRgComEq)}</td><td class="rt">${fmt(mRgBasis)}</td></tr>`;
+  mb+=`<tr class="sub-row"><td></td><td>Accrued pref return</td><td class="rt" style="color:var(--gold);">${fmt(mRgAccPref)}</td></tr>`;
+  mb+=`<tr class="tot"><td colspan="2">Total (debt + equity + accrued prefs)</td><td class="rt">${fmt(mDebt+mTotalEquity)}</td></tr>`;
+  $$('m-basis-table').innerHTML=mb;
+
+  // Buyout price labels
+  $$('jb-swap-label').textContent=(mJbBasis/1000).toFixed(0)+'k';
+  $$('rs-swap-label').textContent=(mRsBasis/1000).toFixed(1)+'k';
+
+  // ═══ BUYOUT SUMMARY
+  const totalFremontBuyout=fGrComb+fResEach;
+  const totalMathogBuyout =mJbBasis+mRsBasis;
+  const combinedNet       =totalFremontBuyout-totalMathogBuyout;
+  // positive = Fremont buyout is bigger → JB+RS owe net to GR+RG
+  // negative = Mathog buyout is bigger → GR+RG owe net to JB+RS
+
+  setVal('bo-fremont-total',fmt(totalFremontBuyout));
+  setVal('bo-jb-buys',      fmt(fGrComb));
+  setVal('bo-rs-buys',      fmt(fResEach));
+  setVal('bo-mathog-total', fmt(totalMathogBuyout));
+  setVal('bo-gr-buys',      fmt(mJbBasis));
+  setVal('bo-rg-buys',      fmt(mRsBasis));
+
+  // Net settlement box
+  if(Math.abs(combinedNet)<1){
+    $$('net-settlement-box').innerHTML=`<div class="net-box zero">
+      <div class="net-box-icon">✅</div>
+      <div class="net-box-body">
+        <div class="net-box-title">Buyouts are perfectly offset — no net cash required</div>
+        <div class="net-box-sub">Fremont buyout (${fmt(totalFremontBuyout)}) equals Mathog buyout (${fmt(totalMathogBuyout)}). Cash flows cancel out between the two deals.</div>
+      </div>
+      <div class="net-box-amt" style="color:var(--teal);">$0</div>
+    </div>`;
+  } else if(combinedNet>0){
+    $$('net-settlement-box').innerHTML=`<div class="net-box pay">
+      <div class="net-box-icon">⚠️</div>
+      <div class="net-box-body">
+        <div class="net-box-title">Fremont buyout exceeds Mathog buyout by ${fmt(combinedNet)}</div>
+        <div class="net-box-sub">JB &amp; RS are paying more for Fremont than GR &amp; RG are paying for Mathog. Net cash flows to GR &amp; RG. See pair detail below for exact split.</div>
+      </div>
+      <div class="net-box-amt neg">${fmt(combinedNet)}</div>
+    </div>`;
+  } else {
+    $$('net-settlement-box').innerHTML=`<div class="net-box recv">
+      <div class="net-box-icon">💵</div>
+      <div class="net-box-body">
+        <div class="net-box-title">Mathog buyout exceeds Fremont buyout by ${fmt(-combinedNet)}</div>
+        <div class="net-box-sub">GR &amp; RG are paying more for Mathog than JB &amp; RS are paying for Fremont. Net cash flows to JB &amp; RS. See pair detail below for exact split.</div>
+      </div>
+      <div class="net-box-amt pos">${fmt(-combinedNet)}</div>
+    </div>`;
+  }
+
+  // ═══ PAIR DETAIL
+  // Pair 1: JB buys GR's Fremont (fGrComb), GR buys JB's Mathog (mJbBasis)
+  const p1Net=fGrComb-mJbBasis;
+  // positive = JB paying more for Fremont than GR paying for Mathog → net JB owes GR p1Net
+  setVal('p1-jb-pays',fmt(fGrComb));
+  setVal('p1-t1',     fmt(fGrTot));
+  setVal('p1-t2',     fmt(fGr2Tot));
+  setVal('p1-gr-pays',fmt(mJbBasis));
+  setVal('p1-jb-common',fmt(mJbComEq));
+  setVal('p1-net',fmt(Math.abs(p1Net)),p1Net>=0?'neg':'pos');
+
+  let p1s='';
+  if(Math.abs(p1Net)<1){
+    p1s=`<div class="srow"><span class="lbl" style="color:var(--green);">✓ Exact offset — no net payment</span><span class="val">$0</span></div>`;
+    setVal('p1-jb-net',fmt(0),'muted-txt');setVal('p1-gr-net',fmt(0),'muted-txt');
+  } else if(p1Net>0){
+    p1s=`<div class="srow"><span class="lbl" style="color:var(--orange);">JB pays GR the net difference</span><span class="val neg">${fmt(p1Net)}</span></div>`;
+    setVal('p1-jb-net',fmt(-p1Net),'neg');setVal('p1-gr-net',fmt(p1Net),'pos');
+  } else {
+    p1s=`<div class="srow"><span class="lbl" style="color:var(--orange);">GR pays JB the net difference</span><span class="val pos">${fmt(-p1Net)}</span></div>`;
+    setVal('p1-jb-net',fmt(-p1Net),'pos');setVal('p1-gr-net',fmt(p1Net),'neg');
+  }
+  $$('p1-settle-block').innerHTML=p1s;
+
+  // Pair 2: RS buys RG's Fremont (fResEach), RG buys RS's Mathog (mRsBasis)
+  const p2Net=fResEach-mRsBasis;
+  setVal('p2-rs-pays',  fmt(fResEach));
+  setVal('p2-rg-pays',  fmt(mRsBasis));
+  setVal('p2-rs-pref',  fmt(mRsPrefEq));
+  setVal('p2-rs-acc',   fmt(mRsAccPref));
+  setVal('p2-rs-common',fmt(mRsComEq));
+  setVal('p2-net',fmt(Math.abs(p2Net)),p2Net>=0?'neg':'pos');
+
+  let p2s='';
+  if(Math.abs(p2Net)<1){
+    p2s=`<div class="srow"><span class="lbl" style="color:var(--green);">✓ Exact offset — no net payment</span><span class="val">$0</span></div>`;
+    setVal('p2-rs-net',fmt(0),'muted-txt');setVal('p2-rg-net',fmt(0),'muted-txt');
+  } else if(p2Net>0){
+    p2s=`<div class="srow"><span class="lbl" style="color:var(--orange);">RS pays RG the net difference</span><span class="val neg">${fmt(p2Net)}</span></div>`;
+    setVal('p2-rs-net',fmt(-p2Net),'neg');setVal('p2-rg-net',fmt(p2Net),'pos');
+  } else {
+    p2s=`<div class="srow"><span class="lbl" style="color:var(--orange);">RG pays RS the net difference</span><span class="val pos">${fmt(-p2Net)}</span></div>`;
+    setVal('p2-rs-net',fmt(-p2Net),'pos');setVal('p2-rg-net',fmt(p2Net),'neg');
+  }
+  $$('p2-settle-block').innerHTML=p2s;
+
+  // ═══ POST-BUYOUT 50/50 RESIDUAL OWNERSHIP TRUE-UP
+  // After buyout: JB holds 1/3 residual, RS holds 2/3 (own + RG's acquired)
+  // For 50/50: JB buys 1/6 of total residual from RS → JB pays RS = fResid / 6
+  const jbResid  = fResEach;          // JB's current 1/3
+  const rsResid  = fResEach * 2;      // RS's current 2/3
+  const targetEa = fResid / 2;        // 50/50 target each
+  const tuTrueUp = targetEa - jbResid; // JB needs this much more → pays RS
+
+  setVal('tu-resid-pool',   fmt(fResid));
+  setVal('tu-jb-resid-val', fmt(jbResid));
+  setVal('tu-rs-resid-val', fmt(rsResid));
+  setVal('tu-target-val',   fmt(targetEa));
+  setVal('tu-jb-buys-share',fmt(tuTrueUp));
+
+  let tuResult='';
+  if(Math.abs(tuTrueUp)<1){
+    tuResult=`<div class="srow"><span class="lbl" style="color:var(--green);">✓ Already 50/50 — no true-up needed</span><span class="val">$0</span></div>`;
+    setVal('tu-jb-net',fmt(0),'muted-txt');setVal('tu-rs-net',fmt(0),'muted-txt');
+  } else if(tuTrueUp>0){
+    tuResult=`<div class="srow"><span class="lbl" style="color:var(--accent);">JB pays RS <strong style="color:#fff;">${fmt(tuTrueUp)}</strong> to become 50/50 owners of the Fremont residual</span><span class="val neg">${fmt(tuTrueUp)}</span></div>`;
+    setVal('tu-jb-net',fmt(-tuTrueUp),'neg');setVal('tu-rs-net',fmt(tuTrueUp),'pos');
+  } else {
+    tuResult=`<div class="srow"><span class="lbl" style="color:var(--accent);">RS pays JB <strong style="color:#fff;">${fmt(-tuTrueUp)}</strong> to become 50/50 owners of the Fremont residual</span><span class="val pos">${fmt(-tuTrueUp)}</span></div>`;
+    setVal('tu-jb-net',fmt(-tuTrueUp),'pos');setVal('tu-rs-net',fmt(tuTrueUp),'neg');
+  }
+  $$('tu-result-block').innerHTML=tuResult;
+
+  // ═══ FINAL CASH SETTLEMENT TABLE
+  const jbPairNet=-(p1Net);   // from pair 1 settlement
+  const rsPairNet=-(p2Net);   // from pair 2 settlement
+  const grPairNet= p1Net;
+  const rgPairNet= p2Net;
+  const jbTuNet  =-(tuTrueUp);
+  const rsTuNet  = tuTrueUp;
+
+  const jbFinalNet=jbPairNet+jbTuNet;
+  const rsFinalNet=rsPairNet+rsTuNet;
+  const grFinalNet=grPairNet;
+  const rgFinalNet=rgPairNet;
+
+  function cashDesc(amt,other){
+    if(Math.abs(amt)<1) return'—';
+    return amt>0?`Receives ${fmt(amt)} from ${other}`:`Pays ${fmt(-amt)} to ${other}`;
+  }
+  function cfRow(bCls,name,selling,buying,pairDesc,tuDesc,net){
+    const nc=Math.abs(net)<1?'muted-txt':net<0?'neg':'pos';
+    return`<tr>
+      <td><span class="badge ${bCls}">${name}</span></td>
+      <td style="font-size:11px;color:var(--muted);">${selling}</td>
+      <td style="font-size:11px;color:var(--muted);">${buying}</td>
+      <td style="font-size:12px;">${pairDesc}</td>
+      <td style="font-size:12px;">${tuDesc}</td>
+      <td class="rt ${nc}">${fmt(net)}</td>
+    </tr>`;
+  }
+
+  $$('cashflow-body').innerHTML=
+    cfRow('b-jb','JB',`Mathog equity (${fmt(mJbBasis)})`,`GR T1+T2 Fremont (${fmt(fGrComb)})`,cashDesc(jbPairNet,'GR'),cashDesc(jbTuNet,'RS')+` (⅙ residual)`,jbFinalNet)+
+    cfRow('b-rs','RS',`Mathog equity (${fmt(mRsBasis)})`,`RG Fremont ⅓ residual (${fmt(fResEach)})`,cashDesc(rsPairNet,'RG'),cashDesc(rsTuNet,'JB')+` (⅙ residual)`,rsFinalNet)+
+    cfRow('b-gr','GR',`Fremont pref T1+T2 (${fmt(fGrComb)})`,`JB Mathog equity (${fmt(mJbBasis)})`,cashDesc(grPairNet,'JB'),'—',grFinalNet)+
+    cfRow('b-rg','RG',`Fremont ⅓ residual (${fmt(fResEach)})`,`RS Mathog equity (${fmt(mRsBasis)})`,cashDesc(rgPairNet,'RS'),'—',rgFinalNet);
+
+  // Alert
+  const anyFlow=Math.abs(p1Net)>=1||Math.abs(p2Net)>=1||Math.abs(tuTrueUp)>=1;
+  if(!anyFlow){
+    $$('alert-area').innerHTML=`<div class="alert bal"><span class="alert-icon">✅</span>
+      <div><strong>All transactions net to zero.</strong> Both pairs are perfectly offset and JB/RS are already 50/50 in Fremont.</div></div>`;
+  } else {
+    const parts=[];
+    if(Math.abs(p1Net)>=1) parts.push(`JB/GR net: ${fmt(Math.abs(p1Net))} (${p1Net>0?'JB pays GR':'GR pays JB'})`);
+    if(Math.abs(p2Net)>=1) parts.push(`RS/RG net: ${fmt(Math.abs(p2Net))} (${p2Net>0?'RS pays RG':'RG pays RS'})`);
+    if(Math.abs(tuTrueUp)>=1) parts.push(`50/50 true-up: ${fmt(Math.abs(tuTrueUp))} (${tuTrueUp>0?'JB pays RS':'RS pays JB'})`);
+    $$('alert-area').innerHTML=`<div class="alert imb"><span class="alert-icon">⚠️</span>
+      <div><strong>Cash settlements required.</strong> ${parts.join(' &nbsp;|&nbsp; ')}.</div></div>`;
+  }
+
+  // GR Mathog buyout
+  const grPostTotal=mGrBasis+mJbComEq;
+  setVal('gr-m-pref-prin',fmt(mGrPrefEq));
+  setVal('gr-m-pref-acc', fmt(mGrAccPref));
+  setVal('gr-m-jb-common',fmt(mJbComEq));
+  setVal('gr-m-total',    fmt(grPostTotal));
+
+  // Post-buyout text
+  $$('post-fremont-text').innerHTML=`
+    <b style="color:var(--text);">GR exits Fremont</b> — both tranches (${fmt(fGrComb)}) acquired by JB<br>
+    <b style="color:var(--text);">RG exits Fremont</b> — ⅓ residual (${fmt(fResEach)}) acquired by RS<br>
+    <b style="color:var(--sky);">JB T3 pref ($${(gr3PrefEq/1000).toFixed(0)}k) converts to equity</b> — full value ${fmt(tuJbOwnP)} (accrued + principal) folds into JB's equity basis<br>
+    <b style="color:var(--text);">JB</b> now holds GR T1+T2 (acquired) + T3 converted equity + original ⅓ residual<br>
+    <b style="color:var(--text);">RS</b> now holds RG's former ⅓ residual + original ⅓ residual (⅔ of Fremont residual)`;
+
+  $$('post-mathog-text').innerHTML=`
+    <b style="color:var(--text);">JB exits Mathog</b> — common equity (${fmt(mJbComEq)}) transferred to GR; receives back ${fmt(mJbBasis)}<br>
+    <b style="color:var(--text);">RS exits Mathog</b> — pref+common transferred to RG; receives back ${fmt(mRsBasis)} (incl. accrued pref)<br>
+    <b style="color:var(--text);">GR</b> now holds original Mathog pref + JB's former common equity (total ${fmt(grPostTotal)})<br>
+    <b style="color:var(--text);">RG</b> now holds RS's former pref + common + ⅓ residual share`;
+
+  setVal('ctx-gr3',fmt(fGr3Tot));
+  $$('ctx-gr3-sub').textContent=gr3PrefEq>0?`Accrued pref ${fmt(ft5)} + Principal ${fmt(ft6)}`:'$0 pref invested — not active';
+  setVal('ctx-jbrs-residual',fmt(fResEach*2));
+}
+
+// ─── INIT ─────────────────────────────────────────────────────────────────
+initInputs();
+updateGR3Labels();
+calc();
+</script>
+</body>
+</html>
